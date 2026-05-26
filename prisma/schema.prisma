@@ -1,0 +1,64 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Event {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  stadium_name String
+  event_date   DateTime
+  seats        Seat[]
+  tickets      Ticket[]
+}
+
+model Gate {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  gate_name       String
+  direction       String
+  max_capacity    Int      @default(200)
+  current_traffic Int      @default(0)
+  seats           Seat[]
+  tickets         Ticket[]
+}
+
+model Seat {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  seat_code String
+  direction String
+  is_booked Boolean  @default(false)
+  gate_id   String   @db.ObjectId
+  gate      Gate     @relation(fields: [gate_id], references: [id])
+  event_id  String   @db.ObjectId
+  event     Event    @relation(fields: [event_id], references: [id])
+  ticket    Ticket?
+
+  @@unique([event_id, seat_code])
+}
+
+model Ticket {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  ticket_uuid String   @unique
+  user_id     String
+  seat_id     String   @unique @db.ObjectId
+  seat        Seat     @relation(fields: [seat_id], references: [id])
+  gate_id     String   @db.ObjectId
+  gate        Gate     @relation(fields: [gate_id], references: [id])
+  event_id    String   @db.ObjectId
+  event       Event    @relation(fields: [event_id], references: [id])
+  qr_code     String
+  status      String   @default("booked") // booked, checkin, checkout
+}
+
+model Parking {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  user_id      String   @unique
+  latitude     Float
+  longitude    Float
+  parking_note String?
+  saved_at     DateTime @default(now())
+}
